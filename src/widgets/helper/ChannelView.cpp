@@ -3908,7 +3908,7 @@ void ChannelView::navigateReplyTarget(const MessagePtr &current,
 
     if (direction == ReplyTargetDirection::Newer && current != nullptr)
     {
-        this->split_->setInputReply(nullptr);
+        this->split_->setInputReply(nullptr, {});
         this->clearReplyNavigationTarget();
     }
 }

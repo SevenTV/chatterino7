@@ -284,7 +284,7 @@ TEST_F(SplitInputCompletionTest, ReplyTargetScrolling)
     EXPECT_TRUE(adjustedScroll);
 
     // Cancelling after navigating from the bottom returns to the bottom.
-    this->split.getInput().setReply(nullptr);
+    this->split.getInput().setReply(nullptr, {});
     QApplication::processEvents();
     EXPECT_GE(scrollbar.getDesiredValue(), scrollbar.getBottom());
 
@@ -299,7 +299,7 @@ TEST_F(SplitInputCompletionTest, ReplyTargetScrolling)
 
     // After manually scrolling, cancelling the reply does not
     // return the view to the bottom
-    this->split.getInput().setReply(nullptr);
+    this->split.getInput().setReply(nullptr, {});
     QApplication::processEvents();
     EXPECT_EQ(scrollbar.getDesiredValue(), scrollbar.getMinimum());
 }
@@ -768,7 +768,7 @@ TEST(SplitInput, EscapeCancelsReply)
 
     auto message = std::make_shared<Message>();
     message->displayName = "forsen";
-    input.setReply(message);
+    input.setReply(message, {});
     input.insertText("FeelsWeirdMan");
     ASSERT_EQ(input.getInputText(), "@forsen FeelsWeirdMan");
 
@@ -798,7 +798,7 @@ TEST(SplitInput, ReboundCancelReplyShortcut)
 
     auto message = std::make_shared<Message>();
     message->displayName = "forsen";
-    input.setReply(message);
+    input.setReply(message, {});
     input.insertText("FeelsWeirdMan");
 
     split.show();
@@ -833,7 +833,7 @@ TEST(SplitInput, EscapeClosesCompletionWithoutCancellingReply)
 
     auto message = std::make_shared<Message>();
     message->displayName = "forsen";
-    input.setReply(message);
+    input.setReply(message, {});
     input.insertText(":forsen");
     auto *window = input.findChild<BaseWindow *>();
     // NOLINTNEXTLINE(clazy-unneeded-cast)
