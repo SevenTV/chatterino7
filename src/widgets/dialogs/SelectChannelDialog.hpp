@@ -42,6 +42,7 @@ class EditableModelView;
 class IndirectChannel;
 class SizedNotebook;
 class Channel;
+class SizedNotebook;
 using ChannelPtr = std::shared_ptr<Channel>;
 
 class SelectChannelDialog final : public BaseWindow
