@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "widgets/BaseWidget.hpp"
+#include "widgets/splits/SplitBanner.hpp"
 
 #include <pajlada/signals/signalholder.hpp>
 #include <QDateTime>
@@ -25,7 +25,7 @@ struct KickPrediction;
 
 /// Banner shown between the split header and the chat view that displays the
 /// channel's running prediction, updating live as votes come in.
-class KickPredictionWidget final : public BaseWidget
+class KickPredictionWidget final : public SplitBanner
 {
     Q_OBJECT
 
@@ -37,10 +37,8 @@ public:
 
 protected:
     void scaleChangedEvent(float newScale) override;
-    void mousePressEvent(QMouseEvent *event) override;
 
 private:
-    void paintEvent(QPaintEvent *event) override;
     void refresh();
     void tickCountdown();
     /// Rebuilds the outcome rows, reusing them when the outcomes themselves
@@ -56,8 +54,6 @@ private:
     KickChannel *channel_ = nullptr;
     pajlada::Signals::SignalHolder signalHolder_;
 
-    QLabel *stateLabel_ = nullptr;
-    QLabel *countdownLabel_ = nullptr;
     QLabel *titleLabel_ = nullptr;
     DrawnButton *closeButton_ = nullptr;
     QVBoxLayout *outcomeBox_ = nullptr;

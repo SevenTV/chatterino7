@@ -7,10 +7,10 @@
 #include "providers/kick/KickChannel.hpp"
 #include "providers/kick/KickPrediction.hpp"
 #include "singletons/Theme.hpp"
+#include "util/FormatTime.hpp"
 #include "util/Helpers.hpp"
 #include "widgets/buttons/DrawnButton.hpp"
 
-#include <QHBoxLayout>
 #include <QLabel>
 #include <QPainter>
 #include <QPainterPath>
@@ -31,7 +31,6 @@ namespace {
 
 using namespace chatterino;
 
-constexpr auto MUTED_STYLE = "color: #adadb8;";
 constexpr auto BAR_RADIUS = 3.0;
 constexpr int BAR_PADDING = 6;
 constexpr auto FINISHED_LINGER = 30s;
@@ -69,22 +68,6 @@ QDateTime lockedSince(const KickPrediction &prediction)
 {
     return prediction.lockedAt.isValid() ? prediction.lockedAt
                                          : prediction.updatedAt;
-}
-
-QString formatCountdown(qint64 millis)
-{
-    const qint64 totalSecs = (millis + 999) / 1000;
-    const qint64 hours = totalSecs / 3600;
-    const qint64 mins = (totalSecs % 3600) / 60;
-    const qint64 secs = totalSecs % 60;
-
-    if (hours > 0)
-    {
-        return u"%1:%2:%3"_s.arg(hours)
-            .arg(mins, 2, 10, QChar(u'0'))
-            .arg(secs, 2, 10, QChar(u'0'));
-    }
-    return u"%1:%2"_s.arg(mins).arg(secs, 2, 10, QChar(u'0'));
 }
 
 }  // namespace
@@ -199,63 +182,31 @@ private:
 };
 
 KickPredictionWidget::KickPredictionWidget(QWidget *parent)
-    : BaseWidget(parent)
-    , stateLabel_(new QLabel(this))
-    , countdownLabel_(new QLabel(this))
+    : SplitBanner(parent)
     , titleLabel_(new QLabel(this))
     , closeButton_(
           new DrawnButton(DrawnButton::Symbol::Cross, {.padding = 5}, this))
     , countdownTimer_(new QTimer(this))
     , autoHideTimer_(new QTimer(this))
 {
-    this->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Minimum);
-
-    auto *outerBox = new QVBoxLayout(this);
-    outerBox->setContentsMargins(0, 0, 0, 0);
-    outerBox->setSpacing(0);
-
-    auto *contentBox = new QVBoxLayout();
-    contentBox->setContentsMargins(8, 6, 8, 6);
-    contentBox->setSpacing(3);
-
-    auto *headerRow = new QHBoxLayout();
-    headerRow->setSpacing(4);
-    headerRow->addWidget(this->stateLabel_);
-    headerRow->addStretch(1);
-    this->countdownLabel_->setStyleSheet(MUTED_STYLE);
-    headerRow->addWidget(this->countdownLabel_);
+    this->headerRow_->addWidget(this->countdownLabel_);
 
     this->closeButton_->setScaleIndependentSize(18, 18);
     this->closeButton_->setToolTip(u"Hide this prediction"_s);
     QObject::connect(this->closeButton_, &Button::leftClicked, this, [this] {
         this->dismissCurrent();
     });
-    headerRow->addWidget(this->closeButton_);
-    contentBox->addLayout(headerRow);
+    this->headerRow_->addWidget(this->closeButton_);
 
     this->titleLabel_->setWordWrap(true);
     this->titleLabel_->setTextFormat(Qt::PlainText);
     this->titleLabel_->setStyleSheet("background: transparent;");
-    contentBox->addWidget(this->titleLabel_);
+    this->contentBox_->addWidget(this->titleLabel_);
 
     this->outcomeBox_ = new QVBoxLayout();
     this->outcomeBox_->setContentsMargins(0, 2, 0, 0);
     this->outcomeBox_->setSpacing(2);
-    contentBox->addLayout(this->outcomeBox_);
-
-    outerBox->addLayout(contentBox);
-
-    // 1px bottom border - separates the banner from the chat view below
-    auto *bottomBorder = new QWidget(this);
-    bottomBorder->setFixedHeight(1);
-    bottomBorder->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    bottomBorder->setAutoFillBackground(true);
-    {
-        QPalette pal = bottomBorder->palette();
-        pal.setColor(QPalette::Window, pal.color(QPalette::Mid));
-        bottomBorder->setPalette(pal);
-    }
-    outerBox->addWidget(bottomBorder);
+    this->contentBox_->addLayout(this->outcomeBox_);
 
     this->countdownTimer_->setInterval(1s);
     QObject::connect(this->countdownTimer_, &QTimer::timeout, this, [this] {
@@ -395,7 +346,7 @@ void KickPredictionWidget::updateHeader()
             state = u"Prediction"_s;
             break;
     }
-    this->stateLabel_->setText(state);
+    this->headerLabel_->setText(state);
 }
 
 void KickPredictionWidget::dismissCurrent()
@@ -468,28 +419,14 @@ void KickPredictionWidget::tickCountdown()
         return;
     }
 
-    this->countdownLabel_->setText(
-        u"locks in %1"_s.arg(formatCountdown(remaining)));
+    this->countdownLabel_->setText(u"locks in %1"_s.arg(
+        formatCountdown(std::chrono::milliseconds{remaining})));
     this->countdownLabel_->show();
-}
-
-void KickPredictionWidget::paintEvent(QPaintEvent *event)
-{
-    QPainter painter(this);
-    auto *theme = getTheme();
-
-    painter.fillRect(event->rect(), theme->splits.header.background);
-
-    painter.setPen(theme->splits.header.border);
-    painter.drawLine(0, 0, this->width() - 1, 0);
 }
 
 void KickPredictionWidget::scaleChangedEvent(float newScale)
 {
-    QFont headerFont = this->stateLabel_->font();
-    headerFont.setPointSizeF(9.5F * newScale);
-    this->stateLabel_->setFont(headerFont);
-    this->countdownLabel_->setFont(headerFont);
+    SplitBanner::scaleChangedEvent(newScale);
 
     QFont titleFont = this->titleLabel_->font();
     titleFont.setPointSizeF(11.0F * newScale);
@@ -499,11 +436,6 @@ void KickPredictionWidget::scaleChangedEvent(float newScale)
     {
         bar->setScale(newScale);
     }
-}
-
-void KickPredictionWidget::mousePressEvent(QMouseEvent * /*event*/)
-{
-    // ignore to disable the parent's right click menu
 }
 
 }  // namespace chatterino
