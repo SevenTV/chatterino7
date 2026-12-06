@@ -11,6 +11,7 @@
 #include "util/RapidJsonSerializeQString.hpp"  // IWYU pragma: keep
 #include "widgets/dialogs/ColorPickerDialog.hpp"
 #include "widgets/helper/color/ColorButton.hpp"
+#include "widgets/helper/SvgWidget.hpp"
 #include "widgets/settingspages/CustomWidgets.hpp"
 #include "widgets/settingspages/GeneralPageView.hpp"
 
@@ -22,7 +23,6 @@
 #include <QLineEdit>
 #include <QPixmap>
 #include <QSvgRenderer>
-#include <QSvgWidget>
 #include <Qt>
 
 #include <algorithm>
@@ -40,7 +40,7 @@ const QRegularExpression MAX_TOOLTIP_LINE_LENGTH_REGEX(
 namespace chatterino {
 
 SettingWidget::SettingWidget(const QString &mainKeyword)
-    : tooltipIcon(new QSvgWidget(this))
+    : tooltipIcon(new SvgWidget(this))
     , vLayout(new QVBoxLayout(this))
     , hLayout(new QHBoxLayout)
 {
@@ -197,7 +197,7 @@ SettingWidget *SettingWidget::dropdown(const QString &label,
 
     for (const auto value : magic_enum::enum_values<T>())
     {
-        combo->addItem(qmagicenum::enumDisplayNameString(value),
+        combo->addItem(qmagicenum::DisplayName::enumNameString(value),
                        QVariant(static_cast<std::underlying_type_t<T>>(value)));
     }
 
@@ -260,6 +260,10 @@ template SettingWidget *SettingWidget::dropdown<EmojiStyle>(
     const QString &label, EnumStringSetting<EmojiStyle> &setting);
 template SettingWidget *SettingWidget::dropdown<BrowserManifestFormat>(
     const QString &label, EnumStringSetting<BrowserManifestFormat> &setting);
+template SettingWidget *SettingWidget::dropdown<TwitchReadConnectionMode>(
+    const QString &label, EnumStringSetting<TwitchReadConnectionMode> &setting);
+template SettingWidget *SettingWidget::dropdown<KickConnectionPreference>(
+    const QString &label, EnumStringSetting<KickConnectionPreference> &setting);
 
 template <typename T>
 SettingWidget *SettingWidget::dropdown(const QString &label,
@@ -273,7 +277,7 @@ SettingWidget *SettingWidget::dropdown(const QString &label,
 
     for (const auto value : magic_enum::enum_values<T>())
     {
-        combo->addItem(qmagicenum::enumDisplayNameString(value),
+        combo->addItem(qmagicenum::DisplayName::enumNameString(value),
                        QVariant(static_cast<std::underlying_type_t<T>>(value)));
     }
 

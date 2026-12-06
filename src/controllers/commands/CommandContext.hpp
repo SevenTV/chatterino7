@@ -5,6 +5,7 @@
 #pragma once
 
 #include <QStringList>
+#include <QtContainerFwd>
 
 #include <memory>
 
@@ -14,18 +15,28 @@ class Channel;
 using ChannelPtr = std::shared_ptr<Channel>;
 class TwitchChannel;
 class KickChannel;
+class TwitchAccount;
 
 struct CommandContext {
     QStringList words;
 
-    // Can be null
+    /// The channel the command was executed in.
+    ///
+    /// Can be null if the command was executed outside of a channel context.
     ChannelPtr channel;
 
-    // Can be null if `channel` is null or if `channel` is not a Twitch channel
+    /// The Twitch channel the command was executed in.
+    ///
+    /// Can be null if the command was executed outside of a channel context, or if `channel` is not a Twitch channel.
     TwitchChannel *twitchChannel;
 
     // Can be null if `channel` is null or if `channel` is not a Kick channel
     KickChannel *kickChannel;
+
+    /// The Twitch user that executed the command.
+    ///
+    /// If the user is not logged in, it returns a dummy anonymous account.
+    std::shared_ptr<TwitchAccount> executor;
 };
 
 }  // namespace chatterino

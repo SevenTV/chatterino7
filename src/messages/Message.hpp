@@ -7,11 +7,10 @@
 #include "messages/MessageFlag.hpp"
 #include "providers/twitch/api/HelixEnums.hpp"
 #include "providers/twitch/ChannelPointReward.hpp"
-#include "util/DebugCount.hpp"
 #include "util/QStringHash.hpp"
 
 #include <QColor>
-#include <QTime>
+#include <QDateTime>
 
 #include <cinttypes>
 #include <functional>
@@ -52,7 +51,6 @@ struct Message {
     // const-correct way to deal with this is.
     // This might bring race conditions with it
     mutable MessageFlags flags;
-    QTime parseTime;
     QString id;
     QString searchText;
     QString messageText;
@@ -65,7 +63,7 @@ struct Message {
     QString timeoutUser;
     QString channelName;
     QColor usernameColor;
-    QDateTime serverReceivedTime;
+    QDateTime timestamp;
 
     /// List of Twitch badges associated with this message
     std::vector<TwitchBadge> twitchBadges;
@@ -132,11 +130,7 @@ struct Message {
 
     HelixAnnouncementColor announcementColor{HelixAnnouncementColor::Primary};
 
-    /**
-     * Clones this message.
-     *
-     * @return An identical message, independent from this one.
-     */
+    /// Returns an identical, non-frozen message, independent from this one.
     std::shared_ptr<Message> clone() const;
 
     QJsonObject toJson() const;

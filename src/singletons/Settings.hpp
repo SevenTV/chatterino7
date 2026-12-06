@@ -13,9 +13,8 @@
 #include "common/ThumbnailPreviewMode.hpp"
 #include "common/TimeoutStackStyle.hpp"
 #include "controllers/filters/FilterRecord.hpp"
-#include "controllers/highlights/HighlightBadge.hpp"
 #include "controllers/highlights/HighlightBlacklistUser.hpp"
-#include "controllers/highlights/HighlightPhrase.hpp"
+#include "controllers/highlights/types/AnyHighlightForward.hpp"
 #include "controllers/ignores/IgnorePhrase.hpp"
 #include "controllers/logging/ChannelLog.hpp"
 #include "controllers/moderationactions/ModerationAction.hpp"
@@ -32,9 +31,17 @@
 #include <pajlada/settings/settinglistener.hpp>
 #include <pajlada/settings/settingmanager.hpp>
 #include <pajlada/signals/signalholder.hpp>
+#include <QStringView>
 
+#include <memory>
 #include <optional>
 #include <string_view>
+#include <unordered_set>
+#include <vector>
+
+#if __has_include(<gtest/gtest_prod.h>)
+#    include <gtest/gtest_prod.h>
+#endif
 
 using TimeoutButton = std::pair<QString, int>;
 
@@ -99,6 +106,19 @@ enum class EmoteTooltipScale : std::uint8_t {
     Huge,
 };
 
+enum class TwitchReadConnectionMode : uint8_t {
+    Authenticated,
+    Anonymous,
+    AnonymousParallel,
+};
+
+enum class KickConnectionPreference : uint8_t {
+    Default = 0,
+    Pusher = (1 << 0),
+    Centrifugo = (1 << 1),
+    Any = Pusher | Centrifugo,
+};
+
 constexpr std::optional<std::string_view> qmagicenumDisplayName(
     EmoteTooltipScale value) noexcept
 {
@@ -114,10 +134,29 @@ constexpr std::optional<std::string_view> qmagicenumDisplayName(
     }
 }
 
+constexpr std::optional<std::string_view> qmagicenumDisplayName(
+    TwitchReadConnectionMode value) noexcept
+{
+    switch (value)
+    {
+        case TwitchReadConnectionMode::Authenticated:
+            return "Authenticated (default)";
+
+        case TwitchReadConnectionMode::Anonymous:
+            return {};
+
+        case TwitchReadConnectionMode::AnonymousParallel:
+            return "Anonymous (parallel)";
+    }
+}
+
 struct SettingsArgs {
     bool isTest = false;
     bool runMigrations = true;
+    bool runCleanup = true;
 };
+
+class SettingsPrivate;
 
 /// Settings which are available for reading and writing on the gui thread.
 // These settings are still accessed concurrently in the code but it is bad practice.
@@ -159,6 +198,22 @@ public:
 
     /// Appearance
     BoolSetting showTimestamps = {"/appearance/messages/showTimestamps", true};
+    BoolSetting showHeaderTimestamps = {
+        "/appearance/messages/header/showTimestamps",
+        false,
+    };
+    BoolSetting showAnnouncementHeader = {
+        "/appearance/messages/announcements/showHeader",
+        true,
+    };
+    BoolSetting showSubscriptionHeader = {
+        "/appearance/messages/subscriptions/showHeader",
+        true,
+    };
+    BoolSetting showWatchStreakHeader = {
+        "/appearance/messages/watchstreaks/showHeader",
+        true,
+    };
     BoolSetting animationsWhenFocused = {
         "/appearance/enableAnimationsWhenFocused", false};
     BoolSetting hideMessageTimestampsWhenLive = {
@@ -180,6 +235,15 @@ public:
                                      false};
     EnumSetting<MessageOverflow> messageOverflow = {
         "/appearance/messages/messageOverflow", MessageOverflow::Highlight};
+    BoolSetting wrapAsciiArt = {
+        "/appearance/messages/wrapAsciiArt",
+        false,
+    };
+    BoolSetting showTwitchGifs = {
+        "/appearance/messages/showTwitchGifs",
+        true,
+    };
+    FloatSetting twitchGifScale = {"/appearance/messages/twitchGifScale", 1.F};
     BoolSetting separateMessages = {"/appearance/messages/separateMessages",
                                     false};
     BoolSetting fadeMessageHistory = {"/appearance/messages/fadeMessageHistory",
@@ -200,6 +264,10 @@ public:
     EnumSetting<NotebookTabVisibility> tabVisibility = {
         "/appearance/tabVisibility",
         NotebookTabVisibility::AllTabs,
+    };
+    BoolSetting growWrappedNotebookLines = {
+        "/appearance/growWrappedNotebookLines",
+        false,
     };
 
     //    BoolSetting collapseLongMessages =
@@ -434,6 +502,7 @@ public:
     BoolSetting animateEmotes = {"/emotes/enableGifAnimations", true};
     BoolSetting enableZeroWidthEmotes = {"/emotes/enableZeroWidthEmotes", true};
     FloatSetting emoteScale = {"/emotes/scale", 1.f};
+    FloatSetting gigantifiedEmoteScale = {"/emotes/gigantifiedScale", 4.F};
     EnumStringSetting<EmoteTooltipScale> emoteTooltipScale = {
         "/emotes/tooltipScale",
         EmoteTooltipScale::Medium,
@@ -540,137 +609,6 @@ public:
     };
 
     /// Highlighting
-    //    BoolSetting enableHighlights = {"/highlighting/enabled", true};
-
-    BoolSetting enableSelfHighlight = {
-        "/highlighting/selfHighlight/nameIsHighlightKeyword", true};
-    BoolSetting showSelfHighlightInMentions = {
-        "/highlighting/selfHighlight/showSelfHighlightInMentions", true};
-    BoolSetting enableSelfHighlightSound = {
-        "/highlighting/selfHighlight/enableSound", true};
-    BoolSetting enableSelfHighlightTaskbar = {
-        "/highlighting/selfHighlight/enableTaskbarFlashing", true};
-    QStringSetting selfHighlightSoundUrl = {
-        "/highlighting/selfHighlightSoundUrl", ""};
-    QStringSetting selfHighlightColor = {"/highlighting/selfHighlightColor",
-                                         ""};
-
-    BoolSetting enableSelfMessageHighlight = {
-        "/highlighting/selfMessageHighlight/enabled", false};
-    BoolSetting showSelfMessageHighlightInMentions = {
-        "/highlighting/selfMessageHighlight/showInMentions", false};
-    QStringSetting selfMessageHighlightColor = {
-        "/highlighting/selfMessageHighlight/color", ""};
-
-    BoolSetting enableWhisperHighlight = {
-        "/highlighting/whisperHighlight/whispersHighlighted", true};
-    BoolSetting enableWhisperHighlightSound = {
-        "/highlighting/whisperHighlight/enableSound", false};
-    BoolSetting enableWhisperHighlightTaskbar = {
-        "/highlighting/whisperHighlight/enableTaskbarFlashing", false};
-    QStringSetting whisperHighlightSoundUrl = {
-        "/highlighting/whisperHighlightSoundUrl", ""};
-    QStringSetting whisperHighlightColor = {
-        "/highlighting/whisperHighlightColor", ""};
-
-    BoolSetting enableRedeemedHighlight = {
-        "/highlighting/redeemedHighlight/highlighted", true};
-    //    BoolSetting enableRedeemedHighlightSound = {
-    //        "/highlighting/redeemedHighlight/enableSound", false};
-    //    BoolSetting enableRedeemedHighlightTaskbar = {
-    //        "/highlighting/redeemedHighlight/enableTaskbarFlashing", false};
-    //    QStringSetting redeemedHighlightSoundUrl = {
-    //        "/highlighting/redeemedHighlightSoundUrl", ""};
-    QStringSetting redeemedHighlightColor = {
-        "/highlighting/redeemedHighlightColor", ""};
-
-    BoolSetting enableFirstMessageHighlight = {
-        "/highlighting/firstMessageHighlight/highlighted", true};
-    //    BoolSetting enableFirstMessageHighlightSound = {
-    //        "/highlighting/firstMessageHighlight/enableSound", false};
-    //    BoolSetting enableFirstMessageHighlightTaskbar = {
-    //        "/highlighting/firstMessageHighlight/enableTaskbarFlashing", false};
-    //    QStringSetting firstMessageHighlightSoundUrl = {
-    //        "/highlighting/firstMessageHighlightSoundUrl", ""};
-    QStringSetting firstMessageHighlightColor = {
-        "/highlighting/firstMessageHighlightColor", ""};
-
-    BoolSetting enableElevatedMessageHighlight = {
-        "/highlighting/elevatedMessageHighlight/highlighted", true};
-    //    BoolSetting enableElevatedMessageHighlightSound = {
-    //        "/highlighting/elevatedMessageHighlight/enableSound", false};
-    //    BoolSetting enableElevatedMessageHighlightTaskbar = {
-    //        "/highlighting/elevatedMessageHighlight/enableTaskbarFlashing", false};
-    //    QStringSetting elevatedMessageHighlightSoundUrl = {
-    //        "/highlighting/elevatedMessageHighlight/soundUrl", ""};
-    QStringSetting elevatedMessageHighlightColor = {
-        "/highlighting/elevatedMessageHighlight/color", ""};
-
-    BoolSetting enableSubHighlight = {
-        "/highlighting/subHighlight/subsHighlighted", true};
-    BoolSetting enableSubHighlightSound = {
-        "/highlighting/subHighlight/enableSound", false};
-    BoolSetting enableSubHighlightTaskbar = {
-        "/highlighting/subHighlight/enableTaskbarFlashing", false};
-    QStringSetting subHighlightSoundUrl = {"/highlighting/subHighlightSoundUrl",
-                                           ""};
-    QStringSetting subHighlightColor = {"/highlighting/subHighlightColor", ""};
-
-    BoolSetting enableWatchStreakHighlight = {
-        "/highlighting/watchStreak/enabled", true};
-    QStringSetting watchStreakHighlightColor = {
-        "/highlighting/watchStreak/color", ""};
-
-    BoolSetting enableAnnouncementHighlight = {
-        "/highlighting/announcement/enabled",
-        true,
-    };
-    QStringSetting announcementHighlightColor = {
-        "/highlighting/announcement/color",
-        "",
-    };
-    BoolSetting enableColoredAnnouncementHighlight = {
-        "/highlighting/announcement/coloredAnnouncement/enabled",
-        true,
-    };
-
-    BoolSetting enableAutomodHighlight = {
-        "/highlighting/automod/enabled",
-        true,
-    };
-    BoolSetting showAutomodInMentions = {
-        "/highlighting/automod/showInMentions",
-        false,
-    };
-    BoolSetting enableAutomodHighlightSound = {
-        "/highlighting/automod/enableSound",
-        false,
-    };
-    BoolSetting enableAutomodHighlightTaskbar = {
-        "/highlighting/automod/enableTaskbarFlashing",
-        false,
-    };
-    QStringSetting automodHighlightSoundUrl = {
-        "/highlighting/automod/soundUrl",
-        "",
-    };
-    QStringSetting automodHighlightColor = {"/highlighting/automod/color", ""};
-
-    BoolSetting enableThreadHighlight = {
-        "/highlighting/thread/nameIsHighlightKeyword", true};
-    BoolSetting showThreadHighlightInMentions = {
-        "/highlighting/thread/showSelfHighlightInMentions", true};
-    BoolSetting enableThreadHighlightSound = {
-        "/highlighting/thread/enableSound", true};
-    BoolSetting enableThreadHighlightTaskbar = {
-        "/highlighting/thread/enableTaskbarFlashing", true};
-    QStringSetting threadHighlightSoundUrl = {
-        "/highlighting/threadHighlightSoundUrl", ""};
-    QStringSetting threadHighlightColor = {"/highlighting/threadHighlightColor",
-                                           ""};
-
-    QStringSetting highlightColor = {"/highlighting/color", ""};
-
     BoolSetting longAlerts = {"/highlighting/alerts", false};
 
     BoolSetting highlightMentions = {"/highlighting/mentions", true};
@@ -697,15 +635,10 @@ public:
     };
     QStringSetting logPath = {"/logging/path", ""};
 
-    QStringSetting pathHighlightSound = {"/highlighting/highlightSoundPath",
-                                         ""};
-
     BoolSetting highlightAlwaysPlaySound = {"/highlighting/alwaysPlaySound",
                                             false};
 
     BoolSetting inlineWhispers = {"/whispers/enableInlineWhispers", true};
-    BoolSetting highlightInlineWhispers = {"/whispers/highlightInlineWhispers",
-                                           false};
 
     /// Notifications
     BoolSetting notificationFlashTaskbar = {"/notifications/enableFlashTaskbar",
@@ -761,6 +694,7 @@ public:
 
     BoolSetting loadTwitchMessageHistoryOnConnect = {
         "/misc/twitch/loadMessageHistoryOnConnect", true};
+    QStringSetting messageHistoryUrl = {"/misc/twitch/messageHistoryUrl", ""};
     IntSetting twitchMessageHistoryLimit = {
         "/misc/twitch/messageHistoryLimit",
         800,
@@ -776,10 +710,20 @@ public:
     BoolSetting displaySevenTVAnimatedProfile = {
         "/misc/displaySevenTVAnimatedProfile", true};
 
+    EnumStringSetting<TwitchReadConnectionMode> twitchReadConnectionMode = {
+        "/misc/x-7tv/twitchReadConnectionMode",
+        TwitchReadConnectionMode::Authenticated};
+
+    EnumStringSetting<KickConnectionPreference> kickConnectionPreference = {
+        "/misc/x-7tv/kick/connectionPreference",
+        KickConnectionPreference::Default,
+    };
+
     EnumStringSetting<ChatSendProtocol> chatSendProtocol = {
         "/misc/chatSendProtocol", ChatSendProtocol::Default};
 
     BoolSetting openLinksIncognito = {"/misc/openLinksIncognito", 0};
+    BoolSetting openStreamsIncognito = {"/misc/openStreamsIncognito", true};
 
     EnumSetting<ThumbnailPreviewMode> emotesTooltipPreview = {
         "/misc/emotesTooltipPreview",
@@ -875,12 +819,6 @@ public:
     BoolSetting xChatterino7NoHttp2{"/x-chatterino7/no-http2", false};
 
 private:
-    ChatterinoSetting<std::vector<HighlightPhrase>> highlightedMessagesSetting =
-        {"/highlighting/highlights"};
-    ChatterinoSetting<std::vector<HighlightPhrase>> highlightedUsersSetting = {
-        "/highlighting/users"};
-    ChatterinoSetting<std::vector<HighlightBadge>> highlightedBadgesSetting = {
-        "/highlighting/badges"};
     ChatterinoSetting<std::vector<HighlightBlacklistUser>>
         blacklistedUsersSetting = {"/highlighting/blacklist"};
     ChatterinoSetting<std::vector<IgnorePhrase>> ignoredMessagesSetting = {
@@ -901,12 +839,34 @@ private:
         0,
     };
 
+    /// Migrate settings between versions
     void migrate(bool isTest);
 
+    /// Migration 0 -> 1
+    ///
+    /// This migration takes all of our custom highlight values & turns them into real highlight rows
+    /// It also merges messages, user, and badge highlights into a single vector.
+    void migrateHighlights(bool isTest);
+
+    /// Run cleanup on existing settings. This could mean removing duplicate values that are not valid.
+    void cleanup();
+
+    /// Delete any duplicate or invalid highlights.
+    ///
+    /// Returns true if any changes were made.
+    bool cleanupHighlights();
+
+    /// Return a set of built-in highlight IDs (e.g. {"whispers", "yourusername"}) that are missing from the user's list of highlights.
+    /// This can happen if a user does some manual cursed surgery on their settings.json file.
+    std::unordered_set<QStringView> missingBillTinHighlights();
+
+    /// Recreates any missing built-in highlights.
+    ///
+    /// Returns true if any changes were made.
+    bool recreateMissingHighlights();
+
 public:
-    SignalVector<HighlightPhrase> highlightedMessages;
-    SignalVector<HighlightPhrase> highlightedUsers;
-    SignalVector<HighlightBadge> highlightedBadges;
+    SignalVector<highlights::AnyHighlight> sharedHighlights;
     SignalVector<HighlightBlacklistUser> blacklistedUsers;
     SignalVector<IgnorePhrase> ignoredMessages;
     SignalVector<FilterRecordPtr> filterRecords;
@@ -914,7 +874,6 @@ public:
     SignalVector<ModerationAction> moderationActions;
     SignalVector<ChannelLog> loggedChannels;
 
-    bool isHighlightedUser(const QString &username);
     bool isBlacklistedUser(const QString &username);
     bool isMutedChannel(const QString &channelName);
     bool toggleMutedChannel(const QString &channelName);
@@ -928,6 +887,14 @@ private:
     std::unique_ptr<rapidjson::Document> snapshot_;
 
     pajlada::Signals::SignalHolder signalHolder;
+
+    std::unique_ptr<SettingsPrivate> p;
+
+#ifdef FRIEND_TEST
+    friend class HighlightControllerTest;
+
+    FRIEND_TEST(HighlightControllerTest, BillTinHighlights);
+#endif
 };
 
 Settings *getSettings();

@@ -238,6 +238,7 @@ inline const std::map<HotkeyCategory, ActionDefinitionMap> actionNames{
      }},
     {HotkeyCategory::SplitInput,
      {
+         {"cancelReply", ActionDefinition{.displayName = "Cancel reply"}},
          {"clear", ActionDefinition{"Clear message"}},
          {"copy",
           ActionDefinition{
@@ -280,6 +281,20 @@ inline const std::map<HotkeyCategory, ActionDefinitionMap> actionNames{
          {"previousMessage",
           ActionDefinition{"Choose previously sent message"}},
          {"redo", ActionDefinition{"Redo"}},
+         {"selectReplyTarget",
+          ActionDefinition{
+              .displayName = "Select message to reply to",
+              .argumentDescription = "<direction: older or newer>",
+              .minCountArguments = 1,
+              .maxCountArguments = 1,
+              .possibleArguments{
+                  {"Older", {"older"}},
+                  {"Newer", {"newer"}},
+              },
+              .argumentsPrompt = "Direction:",
+              .argumentsPromptHover =
+                  "Which direction to select a message from?",
+          }},
          {"selectAll", ActionDefinition{"Select all"}},
          {"selectWord", ActionDefinition{"Select word"}},
          {"sendMessage",
@@ -336,6 +351,8 @@ inline const std::map<HotkeyCategory, ActionDefinitionMap> actionNames{
          {"newTab", ActionDefinition{"Create a new tab"}},
          {"openSettings", ActionDefinition{"Open settings"}},
          {"openAccountSelector", ActionDefinition{"Open account selector"}},
+         {"openFollowedChannels",
+          ActionDefinition{.displayName = "Open Following window"}},
          {"openTab",
           ActionDefinition{
               "Select tab",

@@ -152,14 +152,11 @@ public:
 };
 
 template <typename T>
-struct IsChatterinoSettingT : std::false_type {
-};
+struct IsChatterinoSettingT : std::false_type {};
 template <typename T>
-struct IsChatterinoSettingT<ChatterinoSetting<T>> : std::true_type {
-};
+struct IsChatterinoSettingT<ChatterinoSetting<T>> : std::true_type {};
 template <typename T>
-struct IsChatterinoSettingT<EnumStringSetting<T>> : std::true_type {
-};
+struct IsChatterinoSettingT<EnumStringSetting<T>> : std::true_type {};
 
 template <typename T>
 concept IsChatterinoSetting = IsChatterinoSettingT<T>::value;

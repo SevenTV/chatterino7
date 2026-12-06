@@ -5,6 +5,7 @@
 #pragma once
 
 #include "common/ProviderId.hpp"
+#include "util/Expected.hpp"
 #include "util/MultiChannelIndicatorMode.hpp"
 
 #include <QJsonObject>
@@ -77,6 +78,7 @@ struct SplitDescriptor {
     QJsonObject toJson() const;
 
     IndirectChannel decodeChannel() const;
+    void setChannel(const IndirectChannel &chan);
 };
 
 struct SplitNodeDescriptor : SplitDescriptor {
@@ -113,6 +115,7 @@ struct TabDescriptor {
     QString customTitle_;
     bool selected_{false};
     bool highlightsEnabled_{true};
+    bool alwaysShow_{false};
 
     std::optional<NodeDescriptor> rootNode_;
 
@@ -153,7 +156,7 @@ public:
     /// If no split with the channel exists, a new one is added.
     /// If no window exists, a new one is added.
     void activateOrAddChannel(ProviderId provider, const QString &name);
-    static WindowLayout loadFromFile(const QString &path);
+    static ExpectedStr<WindowLayout> loadFromFile(const QString &path);
 };
 
 }  // namespace chatterino
