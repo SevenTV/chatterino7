@@ -47,7 +47,7 @@ private:
     void updateHeader();
     /// True once a settled prediction is old enough that switching back to the
     /// channel shouldn't resurface it.
-    bool hasExpired(const KickPrediction &prediction) const;
+    static bool hasExpired(const KickPrediction &prediction);
     /// Hides the banner until the channel starts a different prediction.
     void dismissCurrent();
 

@@ -38,11 +38,11 @@ constexpr auto LOCKED_LINGER = std::chrono::minutes{15};
 
 QColor outcomeColor(size_t index)
 {
-    static const std::array<QColor, 5> COLORS{
+    static const std::array<QColor, 5> colors{
         QColor(u"#387aff"_s), QColor(u"#f5009b"_s), QColor(u"#00b87a"_s),
         QColor(u"#ff9800"_s), QColor(u"#9146ff"_s),
     };
-    return COLORS.at(index % COLORS.size());
+    return colors.at(index % colors.size());
 }
 
 QString formatReturnRate(double rate)
@@ -137,7 +137,16 @@ private:
         QColor track = theme->messages.textColors.regular;
         track.setAlpha(28);
         QColor fill = this->color_;
-        fill.setAlpha(this->dimmed_ ? 55 : (this->winner_ ? 190 : 120));
+        int alpha = 120;
+        if (this->dimmed_)
+        {
+            alpha = 55;
+        }
+        else if (this->winner_)
+        {
+            alpha = 190;
+        }
+        fill.setAlpha(alpha);
 
         QPainterPath clip;
         clip.addRoundedRect(box, BAR_RADIUS, BAR_RADIUS);
@@ -186,6 +195,7 @@ KickPredictionWidget::KickPredictionWidget(QWidget *parent)
     , titleLabel_(new QLabel(this))
     , closeButton_(
           new DrawnButton(DrawnButton::Symbol::Cross, {.padding = 5}, this))
+    , outcomeBox_(new QVBoxLayout())
     , countdownTimer_(new QTimer(this))
     , autoHideTimer_(new QTimer(this))
 {
@@ -203,7 +213,6 @@ KickPredictionWidget::KickPredictionWidget(QWidget *parent)
     this->titleLabel_->setStyleSheet("background: transparent;");
     this->contentBox_->addWidget(this->titleLabel_);
 
-    this->outcomeBox_ = new QVBoxLayout();
     this->outcomeBox_->setContentsMargins(0, 2, 0, 0);
     this->outcomeBox_->setSpacing(2);
     this->contentBox_->addLayout(this->outcomeBox_);
@@ -245,7 +254,7 @@ void KickPredictionWidget::refresh()
         this->channel_ ? this->channel_->currentPrediction() : nullptr;
     // Also covers one that settled long ago, so switching back to the channel
     // doesn't resurface a stale result.
-    if (!prediction || this->hasExpired(*prediction) ||
+    if (!prediction || hasExpired(*prediction) ||
         prediction->id == this->dismissedID_)
     {
         this->countdownTimer_->stop();
@@ -363,7 +372,7 @@ void KickPredictionWidget::dismissCurrent()
     this->hide();
 }
 
-bool KickPredictionWidget::hasExpired(const KickPrediction &prediction) const
+bool KickPredictionWidget::hasExpired(const KickPrediction &prediction)
 {
     const auto now = QDateTime::currentDateTimeUtc();
 
