@@ -23,8 +23,6 @@ class PredictionOutcomeBar;
 class DrawnButton;
 struct KickPrediction;
 
-/// Banner shown between the split header and the chat view that displays the
-/// channel's running prediction, updating live as votes come in.
 class KickPredictionWidget final : public SplitBanner
 {
     Q_OBJECT
@@ -45,10 +43,6 @@ private:
     /// haven't changed so incoming votes don't cause flicker.
     void rebuildOutcomes(const std::vector<QString> &ids);
     void updateHeader();
-    /// True once a settled prediction is old enough that switching back to the
-    /// channel shouldn't resurface it.
-    static bool hasExpired(const KickPrediction &prediction);
-    /// Hides the banner until the channel starts a different prediction.
     void dismissCurrent();
 
     KickChannel *channel_ = nullptr;
@@ -58,7 +52,6 @@ private:
     DrawnButton *closeButton_ = nullptr;
     QVBoxLayout *outcomeBox_ = nullptr;
     std::vector<PredictionOutcomeBar *> outcomeBars_;
-    /// Outcome ids currently laid out, to detect when a rebuild is needed.
     std::vector<QString> outcomeIDs_;
 
     QTimer *countdownTimer_ = nullptr;

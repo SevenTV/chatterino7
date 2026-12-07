@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <magic_enum/magic_enum.hpp>
 #include <QDateTime>
 #include <QString>
 
@@ -19,20 +20,18 @@ class BoostJsonObject;
 struct KickPredictionOutcome {
     QString id;
     QString title;
-    /// Points staked here across all voters.
+    /// Points contributed by all users.
     uint64_t totalVoteAmount = 0;
     /// Number of voters, not points.
     uint64_t voteCount = 0;
     /// Payout multiplier, e.g. 1.75 returns 1.75x a winning stake. Zero while
-    /// nothing is staked here.
+    /// there are no votes.
     double returnRate = 0.0;
 
     auto operator<=>(const KickPredictionOutcome &other) const = default;
 };
 
-/// A prediction as described by Kick's `PredictionCreated`/`PredictionUpdated`
-/// events. Both carry a complete snapshot, so this replaces previously known
-/// state rather than being merged into it.
+/// Full prediction state.
 struct KickPrediction {
     enum class State : uint8_t {
         Active,
@@ -53,8 +52,6 @@ struct KickPrediction {
     QDateTime lockedAt;
     QString winningOutcomeID;
 
-    /// Parses the inner `prediction` object of a Kick prediction event.
-    /// Returns `nullopt` if the payload has no usable id.
     static std::optional<KickPrediction> parse(BoostJsonObject prediction);
 
     /// Invalid if `createdAt` or `duration` is missing.
@@ -68,3 +65,25 @@ struct KickPrediction {
 };
 
 }  // namespace chatterino
+
+template <>
+constexpr magic_enum::customize::customize_t
+    magic_enum::customize::enum_name<chatterino::KickPrediction::State>(
+        chatterino::KickPrediction::State value) noexcept
+{
+    using chatterino::KickPrediction;
+    switch (value)
+    {
+        case KickPrediction::State::Active:
+            return "ACTIVE";
+        case KickPrediction::State::Locked:
+            return "LOCKED";
+        case KickPrediction::State::Resolved:
+            return "RESOLVED";
+        case KickPrediction::State::Cancelled:
+            return "CANCELLED";
+
+        default:
+            return default_tag;
+    }
+}

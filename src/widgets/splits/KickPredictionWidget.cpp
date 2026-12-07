@@ -61,13 +61,35 @@ QString formatReturnRate(double rate)
     {
         formatted.chop(1);
     }
-    return formatted + u"x"_s;
+    return formatted + u'x';
 }
 
 QDateTime lockedSince(const KickPrediction &prediction)
 {
     return prediction.lockedAt.isValid() ? prediction.lockedAt
                                          : prediction.updatedAt;
+}
+
+/// True once a settled prediction is old enough that switching back to the
+/// channel shouldn't resurface it.
+bool hasExpired(const KickPrediction &prediction)
+{
+    const auto now = QDateTime::currentDateTimeUtc();
+
+    if (prediction.isFinished())
+    {
+        return prediction.updatedAt.isValid() &&
+               prediction.updatedAt.secsTo(now) > FINISHED_LINGER.count();
+    }
+
+    if (prediction.state == KickPrediction::State::Locked)
+    {
+        auto since = lockedSince(prediction);
+        return since.isValid() &&
+               since.secsTo(now) > std::chrono::seconds{LOCKED_LINGER}.count();
+    }
+
+    return false;
 }
 
 }  // namespace
@@ -92,9 +114,11 @@ public:
         this->color_ = color;
         this->dimmed_ = dimmed;
         this->winner_ = winner;
-        this->ratio_ = totalVotes == 0 ? 0.0
-                                       : double(outcome.totalVoteAmount) /
-                                             double(totalVotes);
+        this->ratio_ = 0.0;
+        if (totalVotes != 0)
+        {
+            this->ratio_ = double(outcome.totalVoteAmount) / double(totalVotes);
+        }
 
         QStringList stats;
         stats << u"%1%"_s.arg(int(std::lround(this->ratio_ * 100.0)));
@@ -370,26 +394,6 @@ void KickPredictionWidget::dismissCurrent()
     this->countdownTimer_->stop();
     this->autoHideTimer_->stop();
     this->hide();
-}
-
-bool KickPredictionWidget::hasExpired(const KickPrediction &prediction)
-{
-    const auto now = QDateTime::currentDateTimeUtc();
-
-    if (prediction.isFinished())
-    {
-        return prediction.updatedAt.isValid() &&
-               prediction.updatedAt.secsTo(now) > FINISHED_LINGER.count();
-    }
-
-    if (prediction.state == KickPrediction::State::Locked)
-    {
-        auto since = lockedSince(prediction);
-        return since.isValid() &&
-               since.secsTo(now) > std::chrono::seconds{LOCKED_LINGER}.count();
-    }
-
-    return false;
 }
 
 void KickPredictionWidget::rebuildOutcomes(const std::vector<QString> &ids)

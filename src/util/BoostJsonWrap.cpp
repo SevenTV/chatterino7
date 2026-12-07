@@ -104,7 +104,6 @@ double BoostJsonValue::toDouble(double defaultValue) const
     {
         return *d;
     }
-    // Whole numbers arrive as integers, so accept those too.
     if (const auto *i = this->v->if_int64())
     {
         return static_cast<double>(*i);
