@@ -3,11 +3,13 @@
 #include "common/Atomic.hpp"
 #include "common/Channel.hpp"
 #include "common/ChannelChatters.hpp"
+#include "providers/kick/KickPrediction.hpp"
 
 #include <pajlada/signals/signal.hpp>
 
 #include <chrono>
 #include <map>
+#include <optional>
 #include <queue>
 #include <unordered_map>
 
@@ -144,6 +146,11 @@ public:
     pajlada::Signals::Signal<const QString &> sendWaitUpdate;
     void setSendWait(std::chrono::seconds waitTime);
 
+    /// Null once the prediction has expired.
+    const KickPrediction *currentPrediction() const;
+    void updatePrediction(KickPrediction prediction);
+    pajlada::Signals::NoArgSignal predictionChanged;
+
     EmotePtr getSubBadge(unsigned months);
 
     friend QDebug operator<<(QDebug dbg, const KickChannel &chan);
@@ -179,6 +186,8 @@ private:
                                           const QString &emoteName);
 
     void emitSendWait();
+    /// Returns true if it was dropped.
+    bool dropExpiredPrediction();
 
     void initSubBadges(std::span<const KickPrivateChannelSubBadge> infos);
 
@@ -211,6 +220,9 @@ private:
     std::optional<std::chrono::steady_clock::time_point> sendWaitEnd_;
 
     RoomModes roomModes_;
+
+    std::optional<KickPrediction> prediction_;
+    QTimer predictionExpiryTimer_;
 
     bool isMod_ = false;
     bool isVip_ = false;

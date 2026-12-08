@@ -37,6 +37,7 @@ public:
     void updateChannelText();
     void updateIcons();
     void updatePinButton();
+    void updatePredictionButton();
     // Invoked when SplitHeader should update anything refering to a TwitchChannel's mode
     // has changed (e.g. sub mode toggled)
     void updateRoomModes();
@@ -87,6 +88,7 @@ private:
     QAction *modeActionSetFollowers{};
 
     SvgButton *pinButton_{};
+    SvgButton *predictionButton_{};
 
     SvgButton *moderationButton_{};
     SvgButton *chattersButton_{};
