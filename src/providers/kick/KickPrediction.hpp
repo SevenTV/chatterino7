@@ -56,6 +56,8 @@ struct KickPrediction {
 
     /// Invalid if `createdAt` or `duration` is missing.
     QDateTime votingEndsAt() const;
+    /// When the prediction stops being shown. Invalid if it never does.
+    QDateTime expiresAt() const;
 
     uint64_t totalVoteAmount() const;
     bool isFinished() const;

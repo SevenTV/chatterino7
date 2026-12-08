@@ -146,6 +146,7 @@ public:
     pajlada::Signals::Signal<const QString &> sendWaitUpdate;
     void setSendWait(std::chrono::seconds waitTime);
 
+    /// Null once the prediction has expired.
     const KickPrediction *currentPrediction() const;
     void updatePrediction(KickPrediction prediction);
     pajlada::Signals::NoArgSignal predictionChanged;
@@ -185,6 +186,8 @@ private:
                                           const QString &emoteName);
 
     void emitSendWait();
+    /// Returns true if it was dropped.
+    bool dropExpiredPrediction();
 
     void initSubBadges(std::span<const KickPrivateChannelSubBadge> infos);
 
@@ -219,6 +222,7 @@ private:
     RoomModes roomModes_;
 
     std::optional<KickPrediction> prediction_;
+    QTimer predictionExpiryTimer_;
 
     bool isMod_ = false;
     bool isVip_ = false;

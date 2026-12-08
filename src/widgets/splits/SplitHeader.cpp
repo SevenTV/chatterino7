@@ -33,6 +33,7 @@
 #include "widgets/dialogs/SettingsDialog.hpp"
 #include "widgets/helper/CommonTexts.hpp"
 #include "widgets/Label.hpp"
+#include "widgets/splits/KickPredictionWidget.hpp"
 #include "widgets/splits/PinnedMessageWidget.hpp"
 #include "widgets/splits/Split.hpp"
 #include "widgets/splits/SplitContainer.hpp"
@@ -387,6 +388,15 @@ void SplitHeader::initializeLayout()
                                    : QColor(0xc0, 0xc0, 0xc0));
     this->pinButton_->hide();
 
+    this->predictionButton_ = new SvgButton(
+        {
+            .dark = ":/buttons/predictions.svg",
+            .light = ":/buttons/predictions.svg",
+        },
+        this, {4, 4});
+    this->predictionButton_->setToolTip(u"Toggle prediction"_s);
+    this->predictionButton_->hide();
+
     this->addButton_ = new DrawnButton(DrawnButton::Symbol::Plus,
                                        {
                                            .padding = 3,
@@ -427,6 +437,7 @@ void SplitHeader::initializeLayout()
         }),
         // pin indicator
         this->pinButton_,
+        this->predictionButton_,
         // moderator
         this->moderationButton_,
         // chatter list
@@ -478,6 +489,11 @@ void SplitHeader::initializeLayout()
     QObject::connect(this->pinButton_, &Button::leftClicked, this, [this]() {
         this->split_->togglePinnedBanner();
     });
+
+    QObject::connect(this->predictionButton_, &Button::leftClicked, this,
+                     [this]() {
+                         this->split_->togglePredictionBanner();
+                     });
 
     QObject::connect(this->addButton_, &Button::leftClicked, this, [this]() {
         this->split_->addSibling();
@@ -994,6 +1010,20 @@ void SplitHeader::handleChannelChanged()
     {
         this->updatePinButton();
     }
+
+    if (auto *kickChannel = dynamic_cast<KickChannel *>(channel.get()))
+    {
+        this->channelConnections_.managedConnect(
+            kickChannel->predictionChanged, [this]() {
+                this->updatePredictionButton();
+            });
+
+        this->channelConnections_.managedConnect(
+            this->split_->getPredictionBanner()->visibilityChanged, [this]() {
+                this->updatePredictionButton();
+            });
+    }
+    this->updatePredictionButton();
 }
 
 void SplitHeader::scaleChangedEvent(float scale)
@@ -1006,6 +1036,7 @@ void SplitHeader::scaleChangedEvent(float scale)
     this->moderationButton_->setFixedWidth(w);
     this->chattersButton_->setFixedWidth(w);
     this->pinButton_->setFixedWidth(w);
+    this->predictionButton_->setFixedWidth(w);
 
     this->addButton_->setFixedWidth(addSplitWidth);
 }
@@ -1032,6 +1063,26 @@ void SplitHeader::updatePinButton()
         this->pinButton_->setColor(this->theme->isLightTheme()
                                        ? QColor(0x42, 0x42, 0x42)
                                        : QColor(0xc0, 0xc0, 0xc0));
+    }
+}
+
+void SplitHeader::updatePredictionButton()
+{
+    auto channel = this->split_->getSelectedChannel();
+    auto *kickChannel = dynamic_cast<KickChannel *>(channel.get());
+    const bool hasPrediction =
+        kickChannel != nullptr && kickChannel->currentPrediction() != nullptr;
+
+    this->predictionButton_->setVisible(hasPrediction);
+    if (hasPrediction && this->split_->getPredictionBanner()->isVisible())
+    {
+        this->predictionButton_->setColor(this->theme->accent);
+    }
+    else
+    {
+        this->predictionButton_->setColor(this->theme->isLightTheme()
+                                              ? QColor(0x42, 0x42, 0x42)
+                                              : QColor(0xc0, 0xc0, 0xc0));
     }
 }
 
@@ -1337,6 +1388,7 @@ void SplitHeader::themeChangedEvent()
 
     // Re-apply pin button color to respect updated theme
     this->updatePinButton();
+    this->updatePredictionButton();
 
     auto bg = this->theme->splits.header.background;
     this->addButton_->setOptions({

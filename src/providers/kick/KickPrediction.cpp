@@ -8,6 +8,15 @@
 
 #include <numeric>
 
+namespace {
+
+using namespace std::chrono_literals;
+
+constexpr auto FINISHED_LINGER = 30s;
+constexpr std::chrono::seconds LOCKED_LINGER = 15min;
+
+}  // namespace
+
 namespace chatterino {
 
 std::optional<KickPrediction> KickPrediction::parse(BoostJsonObject prediction)
@@ -60,6 +69,40 @@ QDateTime KickPrediction::votingEndsAt() const
         return {};
     }
     return this->createdAt.addSecs(this->duration.count());
+}
+
+QDateTime KickPrediction::expiresAt() const
+{
+    switch (this->state)
+    {
+        case State::Active: {
+            auto endsAt = this->votingEndsAt();
+            if (!endsAt.isValid())
+            {
+                return {};
+            }
+            return endsAt.addSecs(LOCKED_LINGER.count());
+        }
+        case State::Locked: {
+            auto since =
+                this->lockedAt.isValid() ? this->lockedAt : this->updatedAt;
+            if (!since.isValid())
+            {
+                return {};
+            }
+            return since.addSecs(LOCKED_LINGER.count());
+        }
+        case State::Resolved:
+        case State::Cancelled:
+            if (!this->updatedAt.isValid())
+            {
+                return {};
+            }
+            return this->updatedAt.addSecs(FINISHED_LINGER.count());
+        case State::Unknown:
+            return {};
+    }
+    return {};
 }
 
 uint64_t KickPrediction::totalVoteAmount() const

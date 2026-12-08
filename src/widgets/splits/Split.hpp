@@ -59,6 +59,7 @@ public:
     ChannelView &getChannelView();
     SplitInput &getInput();
     [[nodiscard]] PinnedMessageWidget *getPinnedBanner() const;
+    [[nodiscard]] KickPredictionWidget *getPredictionBanner() const;
 
     IndirectChannel getIndirectChannel() const;
     ChannelPtr getChannel() const;
@@ -219,6 +220,7 @@ public Q_SLOTS:
     void openSubPage();
     void reconnect();
     void togglePinnedBanner();
+    void togglePredictionBanner();
 };
 
 }  // namespace chatterino

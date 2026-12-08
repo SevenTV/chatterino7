@@ -738,6 +738,11 @@ PinnedMessageWidget *Split::getPinnedBanner() const
     return this->pinnedBanner_;
 }
 
+KickPredictionWidget *Split::getPredictionBanner() const
+{
+    return this->predictionBanner_;
+}
+
 void Split::updateInputPlaceholder()
 {
     auto channel = this->getChannel();
@@ -1416,6 +1421,11 @@ void Split::reconnect()
 void Split::togglePinnedBanner()
 {
     this->pinnedBanner_->toggleUserPinned();
+}
+
+void Split::togglePredictionBanner()
+{
+    this->predictionBanner_->toggleUserShown();
 }
 
 void Split::dragEnterEvent(QDragEnterEvent *event)

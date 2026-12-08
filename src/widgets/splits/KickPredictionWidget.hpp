@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "providers/kick/KickPrediction.hpp"
 #include "widgets/splits/SplitBanner.hpp"
 
 #include <pajlada/signals/signalholder.hpp>
@@ -21,7 +22,6 @@ namespace chatterino {
 class KickChannel;
 class PredictionOutcomeBar;
 class DrawnButton;
-struct KickPrediction;
 
 class KickPredictionWidget final : public SplitBanner
 {
@@ -33,7 +33,13 @@ public:
     // Pass nullptr to detach from any channel.
     void setChannel(KickChannel *channel);
 
+    void toggleUserShown();
+
+    pajlada::Signals::NoArgSignal visibilityChanged;
+
 protected:
+    void showEvent(QShowEvent *event) override;
+    void hideEvent(QHideEvent *event) override;
     void scaleChangedEvent(float newScale) override;
 
 private:
@@ -55,11 +61,12 @@ private:
     std::vector<QString> outcomeIDs_;
 
     QTimer *countdownTimer_ = nullptr;
-    QTimer *autoHideTimer_ = nullptr;
 
     /// Invalid when voting isn't open.
     QDateTime votingEndsAt_;
+    /// Stays hidden until the prediction's state changes.
     QString dismissedID_;
+    KickPrediction::State dismissedState_ = KickPrediction::State::Unknown;
 };
 
 }  // namespace chatterino

@@ -33,8 +33,6 @@ using namespace chatterino;
 
 constexpr auto BAR_RADIUS = 3.0;
 constexpr int BAR_PADDING = 6;
-constexpr auto FINISHED_LINGER = 30s;
-constexpr auto LOCKED_LINGER = std::chrono::minutes{15};
 
 QColor outcomeColor(size_t index)
 {
@@ -62,34 +60,6 @@ QString formatReturnRate(double rate)
         formatted.chop(1);
     }
     return formatted + u'x';
-}
-
-QDateTime lockedSince(const KickPrediction &prediction)
-{
-    return prediction.lockedAt.isValid() ? prediction.lockedAt
-                                         : prediction.updatedAt;
-}
-
-/// True once a settled prediction is old enough that switching back to the
-/// channel shouldn't resurface it.
-bool hasExpired(const KickPrediction &prediction)
-{
-    const auto now = QDateTime::currentDateTimeUtc();
-
-    if (prediction.isFinished())
-    {
-        return prediction.updatedAt.isValid() &&
-               prediction.updatedAt.secsTo(now) > FINISHED_LINGER.count();
-    }
-
-    if (prediction.state == KickPrediction::State::Locked)
-    {
-        auto since = lockedSince(prediction);
-        return since.isValid() &&
-               since.secsTo(now) > std::chrono::seconds{LOCKED_LINGER}.count();
-    }
-
-    return false;
 }
 
 }  // namespace
@@ -221,7 +191,6 @@ KickPredictionWidget::KickPredictionWidget(QWidget *parent)
           new DrawnButton(DrawnButton::Symbol::Cross, {.padding = 5}, this))
     , outcomeBox_(new QVBoxLayout())
     , countdownTimer_(new QTimer(this))
-    , autoHideTimer_(new QTimer(this))
 {
     this->headerRow_->addWidget(this->countdownLabel_);
 
@@ -246,11 +215,6 @@ KickPredictionWidget::KickPredictionWidget(QWidget *parent)
         this->tickCountdown();
     });
 
-    this->autoHideTimer_->setSingleShot(true);
-    QObject::connect(this->autoHideTimer_, &QTimer::timeout, this, [this] {
-        this->hide();
-    });
-
     this->scaleChangedEvent(this->scale());
     this->hide();
 }
@@ -259,8 +223,6 @@ void KickPredictionWidget::setChannel(KickChannel *channel)
 {
     this->signalHolder_.clear();
     this->channel_ = channel;
-    this->autoHideTimer_->stop();
-    this->dismissedID_.clear();
 
     if (channel)
     {
@@ -272,17 +234,26 @@ void KickPredictionWidget::setChannel(KickChannel *channel)
     this->refresh();
 }
 
+void KickPredictionWidget::toggleUserShown()
+{
+    if (this->isVisible())
+    {
+        this->dismissCurrent();
+        return;
+    }
+
+    this->dismissedID_.clear();
+    this->refresh();
+}
+
 void KickPredictionWidget::refresh()
 {
     const auto *prediction =
         this->channel_ ? this->channel_->currentPrediction() : nullptr;
-    // Also covers one that settled long ago, so switching back to the channel
-    // doesn't resurface a stale result.
-    if (!prediction || hasExpired(*prediction) ||
-        prediction->id == this->dismissedID_)
+    if (!prediction || (prediction->id == this->dismissedID_ &&
+                        prediction->state == this->dismissedState_))
     {
         this->countdownTimer_->stop();
-        this->autoHideTimer_->stop();
         this->hide();
         return;
     }
@@ -325,23 +296,6 @@ void KickPredictionWidget::refresh()
             this->tickCountdown();
             this->countdownTimer_->start();
         }
-    }
-
-    this->autoHideTimer_->stop();
-    if (prediction->isFinished())
-    {
-        this->autoHideTimer_->start(FINISHED_LINGER);
-    }
-    else if (prediction->state == KickPrediction::State::Locked)
-    {
-        auto remaining = std::chrono::milliseconds{LOCKED_LINGER}.count();
-        auto since = lockedSince(*prediction);
-        if (since.isValid())
-        {
-            remaining -= since.msecsTo(QDateTime::currentDateTimeUtc());
-        }
-        this->autoHideTimer_->start(
-            std::chrono::milliseconds{std::max<qint64>(0, remaining)});
     }
 
     this->show();
@@ -389,10 +343,10 @@ void KickPredictionWidget::dismissCurrent()
     if (prediction)
     {
         this->dismissedID_ = prediction->id;
+        this->dismissedState_ = prediction->state;
     }
 
     this->countdownTimer_->stop();
-    this->autoHideTimer_->stop();
     this->hide();
 }
 
@@ -435,6 +389,18 @@ void KickPredictionWidget::tickCountdown()
     this->countdownLabel_->setText(u"locks in %1"_s.arg(
         formatCountdown(std::chrono::milliseconds{remaining})));
     this->countdownLabel_->show();
+}
+
+void KickPredictionWidget::showEvent(QShowEvent *event)
+{
+    SplitBanner::showEvent(event);
+    this->visibilityChanged.invoke();
+}
+
+void KickPredictionWidget::hideEvent(QHideEvent *event)
+{
+    SplitBanner::hideEvent(event);
+    this->visibilityChanged.invoke();
 }
 
 void KickPredictionWidget::scaleChangedEvent(float newScale)
