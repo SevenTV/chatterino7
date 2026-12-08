@@ -9,7 +9,6 @@
 #include "singletons/Theme.hpp"
 #include "util/FormatTime.hpp"
 #include "util/Helpers.hpp"
-#include "widgets/buttons/DrawnButton.hpp"
 
 #include <QLabel>
 #include <QPainter>
@@ -116,7 +115,7 @@ public:
         this->setFixedHeight(int(22 * scale));
     }
 
-private:
+protected:
     void paintEvent(QPaintEvent * /*event*/) override
     {
         QPainter painter(this);
@@ -176,6 +175,7 @@ private:
             metrics.elidedText(this->title_, Qt::ElideRight, titleWidth));
     }
 
+private:
     QString title_;
     QString stats_;
     double ratio_ = 0.0;
@@ -187,19 +187,10 @@ private:
 KickPredictionWidget::KickPredictionWidget(QWidget *parent)
     : SplitBanner(parent)
     , titleLabel_(new QLabel(this))
-    , closeButton_(
-          new DrawnButton(DrawnButton::Symbol::Cross, {.padding = 5}, this))
     , outcomeBox_(new QVBoxLayout())
     , countdownTimer_(new QTimer(this))
 {
     this->headerRow_->addWidget(this->countdownLabel_);
-
-    this->closeButton_->setScaleIndependentSize(18, 18);
-    this->closeButton_->setToolTip(u"Hide this prediction"_s);
-    QObject::connect(this->closeButton_, &Button::leftClicked, this, [this] {
-        this->dismissCurrent();
-    });
-    this->headerRow_->addWidget(this->closeButton_);
 
     this->titleLabel_->setWordWrap(true);
     this->titleLabel_->setTextFormat(Qt::PlainText);
@@ -276,11 +267,11 @@ void KickPredictionWidget::refresh()
     for (size_t i = 0; i < prediction->outcomes.size(); i++)
     {
         const auto &outcome = prediction->outcomes[i];
-        const bool winner =
+        const bool isWinner =
             resolved && outcome.id == prediction->winningOutcomeID;
         this->outcomeBars_[i]->setOutcome(outcome, total, outcomeColor(i),
-                                          cancelled || (resolved && !winner),
-                                          winner);
+                                          cancelled || (resolved && !isWinner),
+                                          isWinner);
     }
 
     this->updateHeader();

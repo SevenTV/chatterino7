@@ -66,6 +66,9 @@ constexpr const int ADD_SPLIT_BUTTON_WIDTH = 16;
 // 5 minutes
 constexpr const qint64 THUMBNAIL_MAX_AGE_MS = 5LL * 60 * 1000;
 
+constexpr const QColor UNSELECTED_BUTTON_LIGHT(0x42, 0x42, 0x42);
+constexpr const QColor UNSELECTED_BUTTON_DARK(0xc0, 0xc0, 0xc0);
+
 auto formatRoomModeUnclean(const TwitchChannel::RoomModes &modes) -> QString
 {
     QString text;
@@ -384,8 +387,8 @@ void SplitHeader::initializeLayout()
         this, {4, 4});
     this->pinButton_->setToolTip(QStringLiteral("Toggle pinned message"));
     this->pinButton_->setColor(this->theme->isLightTheme()
-                                   ? QColor(0x42, 0x42, 0x42)
-                                   : QColor(0xc0, 0xc0, 0xc0));
+                                   ? UNSELECTED_BUTTON_LIGHT
+                                   : UNSELECTED_BUTTON_DARK);
     this->pinButton_->hide();
 
     this->predictionButton_ = new SvgButton(
@@ -1061,8 +1064,8 @@ void SplitHeader::updatePinButton()
     else
     {
         this->pinButton_->setColor(this->theme->isLightTheme()
-                                       ? QColor(0x42, 0x42, 0x42)
-                                       : QColor(0xc0, 0xc0, 0xc0));
+                                       ? UNSELECTED_BUTTON_LIGHT
+                                       : UNSELECTED_BUTTON_DARK);
     }
 }
 
@@ -1081,8 +1084,8 @@ void SplitHeader::updatePredictionButton()
     else
     {
         this->predictionButton_->setColor(this->theme->isLightTheme()
-                                              ? QColor(0x42, 0x42, 0x42)
-                                              : QColor(0xc0, 0xc0, 0xc0));
+                                              ? UNSELECTED_BUTTON_LIGHT
+                                              : UNSELECTED_BUTTON_DARK);
     }
 }
 

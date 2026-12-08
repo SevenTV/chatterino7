@@ -28,13 +28,6 @@ public:
 
         /// kebab menu (3 dots underneath eachother)
         Kebab,
-
-        /// x
-        ///
-        /// Default values:
-        ///  Padding: 4px
-        ///  Thickness: 1px
-        Cross,
     };
 
     struct Options {

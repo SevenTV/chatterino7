@@ -21,7 +21,6 @@ namespace chatterino {
 
 class KickChannel;
 class PredictionOutcomeBar;
-class DrawnButton;
 
 class KickPredictionWidget final : public SplitBanner
 {
@@ -55,7 +54,6 @@ private:
     pajlada::Signals::SignalHolder signalHolder_;
 
     QLabel *titleLabel_ = nullptr;
-    DrawnButton *closeButton_ = nullptr;
     QVBoxLayout *outcomeBox_ = nullptr;
     std::vector<PredictionOutcomeBar *> outcomeBars_;
     std::vector<QString> outcomeIDs_;
