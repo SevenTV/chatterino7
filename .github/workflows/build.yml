@@ -301,8 +301,7 @@ jobs:
               -s build_type=RelWithDebInfo \
               -c tools.cmake.cmaketoolchain:generator="Ninja" \
               -b missing \
-              --output-folder=. \
-              -o with_openssl3=True
+              --output-folder=.
           conan cache clean --source --build --download "*"
         shell: bash
 
