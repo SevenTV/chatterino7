@@ -16,6 +16,7 @@
 #include "providers/kick/KickChannel.hpp"
 #include "providers/twitch/TwitchAccount.hpp"
 #include "providers/twitch/TwitchChannel.hpp"
+#include "providers/twitch/TwitchCommon.hpp"
 #include "providers/twitch/TwitchIrcServer.hpp"
 #include "singletons/Fonts.hpp"
 #include "singletons/Settings.hpp"
@@ -1358,7 +1359,8 @@ void Split::openSubPage()
 
     if (auto *twitchChannel = dynamic_cast<TwitchChannel *>(channel.get()))
     {
-        QDesktopServices::openUrl(twitchChannel->subscriptionUrl());
+        QDesktopServices::openUrl(
+            twitchChannelSubscriptionURL(twitchChannel->getName()));
     }
 }
 
