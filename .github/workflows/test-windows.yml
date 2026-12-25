@@ -99,6 +99,7 @@ jobs:
           conan install .. `
               -s build_type=RelWithDebInfo `
               -c tools.cmake.cmaketoolchain:generator="Ninja" `
+              -c "user.openssl:windows_use_jom=True" `
               -b missing `
               --output-folder=.
 
