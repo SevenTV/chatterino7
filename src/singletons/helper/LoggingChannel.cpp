@@ -246,13 +246,17 @@ void LoggingChannel::addMessage(const MessagePtr &message,
             {
                 rootMessageChatter = message->replyParent->loginName;
             }
-            else
+            else if (message->replyThread)
             {
                 // we actually want to use 'reply-parent-user-login' tag here,
                 // but it's not worth storing just for this edge case
                 rootMessageChatter = message->replyThread->root()->loginName;
             }
-            messageText.insert(colonIndex + 1, " @" + rootMessageChatter);
+
+            if (!rootMessageChatter.isEmpty())
+            {
+                messageText.insert(colonIndex + 1, " @" + rootMessageChatter);
+            }
         }
     }
     str.append(messageText);
