@@ -20,7 +20,7 @@ using namespace Qt::Literals;
 
 namespace chatterino {
 
-TEST(LoggingChannel, KickReplies)
+TEST(LoggingChannel, MissingReplyThreads)
 {
     mock::BaseApplication app;
     QTemporaryDir dir;
