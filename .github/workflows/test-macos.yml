@@ -5,6 +5,11 @@ on:
   pull_request:
   workflow_dispatch:
   merge_group:
+  push:
+    branches:
+      - chatterino7
+      - "bugfix-release/**"
+      - "release/*"
 
 env:
   TWITCH_PUBSUB_SERVER_TAG: v1.0.12
@@ -12,6 +17,7 @@ env:
   HOMEBREW_NO_AUTO_UPDATE: 1
   HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: 1
   CONAN_VERSION: 2.11.0
+  CHATTERINO_CI_IS_MAIN: ${{ case(github.ref == 'refs/heads/chatterino7' || startsWith(github.ref, 'refs/heads/bugfix-release') || startsWith(github.ref, 'refs/heads/release/'), '1', '0') }}
 
 concurrency:
   group: test-macos-${{ github.ref }}
@@ -41,10 +47,11 @@ jobs:
           persist-credentials: false
 
       - name: Install Qt
-        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
+        uses: Chatterino/install-qt-action@6800beba7ff5121e57b8f30de2d8cf6d7330af00 # v4.5.3
         with:
           cache: true
-          cache-key-prefix: ${{ runner.os }}-QtCache-${{ matrix.qt-version }}-v2
+          cache-restore-only: ${{ !(github.event_name == 'push' && env.CHATTERINO_CI_IS_MAIN == '1') }}
+          cache-key-prefix: Qt-${{ runner.os }}-${{ matrix.qt-version }}
           modules: ${{ env.QT_MODULES }}
           version: ${{ matrix.qt-version }}
 

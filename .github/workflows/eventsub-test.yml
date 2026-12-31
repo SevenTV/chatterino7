@@ -7,8 +7,9 @@ on:
   merge_group:
   push:
     branches:
-      - master
-      - main
+      - chatterino7
+      - "bugfix-release/**"
+      - "release/*"
 
 jobs:
   eventsub-test:

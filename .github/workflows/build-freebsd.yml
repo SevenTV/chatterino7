@@ -4,8 +4,8 @@ name: Build FreeBSD
 on:
   push:
     branches:
-      - master
-      - "bugfix-release/*"
+      - chatterino7
+      - "bugfix-release/**"
       - "release/*"
   pull_request:
   workflow_dispatch:

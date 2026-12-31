@@ -7,9 +7,9 @@ on:
   merge_group:
   push:
     branches:
-      - master
-      - main
       - chatterino7
+      - "bugfix-release/**"
+      - "release/*"
 
 env:
   TWITCH_PUBSUB_SERVER_TAG: v1.0.12
