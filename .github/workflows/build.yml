@@ -704,7 +704,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
-          for prefix in "sccache-sccache-build" conan-" "conan-"; do
+          for prefix in "sccache-sccache-build" "conan-" "conan-"; do
             gh cache list \
               --ref refs/heads/chatterino7 \
               --key "$prefix" \
