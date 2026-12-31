@@ -58,6 +58,7 @@ Channel::Channel(const QString &name, Type type)
 
     if (this->isKickChannel())
     {
+        this->platform_ = "kick";
         this->messagePlatform_ = MessagePlatform::Kick;
     }
     else
