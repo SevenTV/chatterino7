@@ -28,7 +28,7 @@ if [ -n "$MACOS_CODESIGN_CERTIFICATE" ]; then
 fi
 
 echo "Running dmgbuild.."
-dmgbuild --settings ./../.CI/dmg-settings.py -D app=./chatterino.app Chatterino7 "$OUTPUT_DMG_PATH"
+dmgbuild --settings ./../.CI/dmg-settings.py -D app=./chatterino.app "Chatterino 7TV" "$OUTPUT_DMG_PATH"
 echo "Done!"
 
 if [ -n "$MACOS_CODESIGN_CERTIFICATE" ]; then
