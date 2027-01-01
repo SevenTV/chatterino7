@@ -723,6 +723,9 @@ public:
         KickConnectionPreference::Default,
     };
 
+    BoolSetting headerPlatformIcon = {
+        "/misc/x-7tv/splitheader/showPlatformIcon", false};
+
     EnumStringSetting<ChatSendProtocol> chatSendProtocol = {
         "/misc/chatSendProtocol", ChatSendProtocol::Default};
 
