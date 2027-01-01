@@ -1110,8 +1110,29 @@ void SplitHeader::updatePlatformIcon()
     auto channel = this->split_->getSelectedChannel();
     bool isKick = channel->isKickChannel();
     bool isTwitch = channel->getType() == Channel::Type::Twitch;
+    bool show = false;
 
-    if (!getSettings()->headerPlatformIcon || (!isKick && !isTwitch))
+    switch (getSettings()->headerPlatformIcon.getEnum())
+    {
+        case PlatformIconVisibility::Off:
+            break;
+        case PlatformIconVisibility::Always:
+            show = isTwitch || isKick;
+            break;
+        case PlatformIconVisibility::TwitchOnly:
+            show = isTwitch;
+            break;
+        case PlatformIconVisibility::KickOnly:
+            show = isKick;
+            break;
+        case PlatformIconVisibility::MultiChatOnly:
+            show =
+                (isTwitch || isKick) &&
+                this->split_->getChannel()->getType() == Channel::Type::Multi;
+            break;
+    }
+
+    if (!show)
     {
         this->platformIcon_->hide();
         return;

@@ -1155,7 +1155,7 @@ void GeneralPage::initLayout(GeneralPageView &layout)
     layout.addTitle("Advanced");
 
     layout.addSubtitle("Chat title");
-    SettingWidget::checkbox("Show platform icon", s.headerPlatformIcon)
+    SettingWidget::dropdown("Show platform icon", s.headerPlatformIcon)
         ->setTooltip("Show whether the channel is on Twitch or Kick")
         ->addTo(layout);
     layout.addDescription("In live channels show:");
