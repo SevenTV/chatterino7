@@ -119,6 +119,14 @@ enum class KickConnectionPreference : uint8_t {
     Any = Pusher | Centrifugo,
 };
 
+enum class PlatformIconVisibility : uint8_t {
+    Off,
+    Always,
+    TwitchOnly,
+    KickOnly,
+    MultiChatOnly,
+};
+
 constexpr std::optional<std::string_view> qmagicenumDisplayName(
     EmoteTooltipScale value) noexcept
 {
@@ -147,6 +155,23 @@ constexpr std::optional<std::string_view> qmagicenumDisplayName(
 
         case TwitchReadConnectionMode::AnonymousParallel:
             return "Anonymous (parallel)";
+    }
+}
+
+constexpr std::optional<std::string_view> qmagicenumDisplayName(
+    PlatformIconVisibility value) noexcept
+{
+    switch (value)
+    {
+        case PlatformIconVisibility::TwitchOnly:
+            return "Twitch Only";
+        case PlatformIconVisibility::KickOnly:
+            return "Kick Only";
+        case PlatformIconVisibility::MultiChatOnly:
+            return "Multi Chat Only";
+        case PlatformIconVisibility::Off:
+        case PlatformIconVisibility::Always:
+            return {};
     }
 }
 
@@ -722,6 +747,10 @@ public:
         "/misc/x-7tv/kick/connectionPreference",
         KickConnectionPreference::Default,
     };
+
+    EnumStringSetting<PlatformIconVisibility> headerPlatformIcon = {
+        "/misc/x-7tv/splitheader/showPlatformIcon",
+        PlatformIconVisibility::Off};
 
     EnumStringSetting<ChatSendProtocol> chatSendProtocol = {
         "/misc/chatSendProtocol", ChatSendProtocol::Default};

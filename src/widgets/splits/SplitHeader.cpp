@@ -32,6 +32,7 @@
 #include "widgets/buttons/SvgButton.hpp"
 #include "widgets/dialogs/SettingsDialog.hpp"
 #include "widgets/helper/CommonTexts.hpp"
+#include "widgets/helper/SvgWidget.hpp"
 #include "widgets/Label.hpp"
 #include "widgets/splits/KickPredictionWidget.hpp"
 #include "widgets/splits/PinnedMessageWidget.hpp"
@@ -57,6 +58,9 @@ using namespace chatterino;
 
 /// The width of the standard button.
 constexpr const int BUTTON_WIDTH = 28;
+
+/// The size of the platform icon.
+constexpr const int PLATFORM_ICON_SIZE = 18;
 
 /// The width of the "Add split" button.
 ///
@@ -343,6 +347,11 @@ SplitHeader::SplitHeader(Split *split)
     getSettings()->headerStreamTitle.connect(_, this->managedConnections_);
     getSettings()->headerGame.connect(_, this->managedConnections_);
     getSettings()->headerUptime.connect(_, this->managedConnections_);
+    getSettings()->headerPlatformIcon.connect(
+        [this](const auto &, const auto &) {
+            this->updatePlatformIcon();
+        },
+        this->managedConnections_);
 
     auto *window = dynamic_cast<BaseWindow *>(this->window());
     if (window)
@@ -420,6 +429,10 @@ void SplitHeader::initializeLayout()
         // space
         makeWidget<BaseWidget>([](auto w) {
             w->setScaleIndependentSize(8, 4);
+        }),
+        // icon
+        this->platformIcon_ = makeWidget<SvgWidget>([](auto w) {
+            w->hide();
         }),
         // title
         this->titleLabel_ = makeWidget<Label>([](auto w) {
@@ -967,6 +980,7 @@ void SplitHeader::handleChannelChanged()
     this->resetThumbnail();
 
     this->updateChannelText();
+    this->updatePlatformIcon();
 
     this->channelConnections_.clear();
     auto channel = this->split_->getChannel();
@@ -1033,6 +1047,7 @@ void SplitHeader::scaleChangedEvent(float scale)
 {
     int w = int(BUTTON_WIDTH * scale);
     int addSplitWidth = int(ADD_SPLIT_BUTTON_WIDTH * scale);
+    int platformIconSize = int(PLATFORM_ICON_SIZE * scale);
 
     this->setFixedHeight(w);
     this->dropdownButton_->setFixedWidth(w);
@@ -1042,6 +1057,7 @@ void SplitHeader::scaleChangedEvent(float scale)
     this->predictionButton_->setFixedWidth(w);
 
     this->addButton_->setFixedWidth(addSplitWidth);
+    this->platformIcon_->setFixedSize(platformIconSize, platformIconSize);
 }
 
 void SplitHeader::setAddButtonVisible(bool value)
@@ -1087,6 +1103,52 @@ void SplitHeader::updatePredictionButton()
                                               ? UNSELECTED_BUTTON_LIGHT
                                               : UNSELECTED_BUTTON_DARK);
     }
+}
+
+void SplitHeader::updatePlatformIcon()
+{
+    auto channel = this->split_->getSelectedChannel();
+    bool isKick = channel->isKickChannel();
+    bool isTwitch = channel->getType() == Channel::Type::Twitch;
+    bool show = false;
+
+    switch (getSettings()->headerPlatformIcon.getEnum())
+    {
+        case PlatformIconVisibility::Off:
+            break;
+        case PlatformIconVisibility::Always:
+            show = isTwitch || isKick;
+            break;
+        case PlatformIconVisibility::TwitchOnly:
+            show = isTwitch;
+            break;
+        case PlatformIconVisibility::KickOnly:
+            show = isKick;
+            break;
+        case PlatformIconVisibility::MultiChatOnly:
+            show =
+                (isTwitch || isKick) &&
+                this->split_->getChannel()->getType() == Channel::Type::Multi;
+            break;
+    }
+
+    if (!show)
+    {
+        this->platformIcon_->hide();
+        return;
+    }
+
+    if (isTwitch)
+    {
+        this->platformIcon_->load(u":/badges/platform-twitch.svg"_s);
+    }
+    else
+    {
+        this->platformIcon_->load(u":/badges/platform-kick.svg"_s);
+    }
+
+    this->platformIcon_->update();
+    this->platformIcon_->show();
 }
 
 void SplitHeader::updateChannelText()
